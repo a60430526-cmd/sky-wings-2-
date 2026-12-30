@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#030714">
+<title>أجنحة السماء | SKY WINGS PRO</title>
+<style>
+:root{
+  --bg:#030714;--panel:#091528e6;--panel-2:#0d1f38f2;
+  --cyan:#5ce6ff;--blue:#2d8cff;--purple:#a86bff;--gold:#ffd470;
+  --red:#ff4d79;--green:#4effb5;--text:#eefaff;--muted:#96bdd6;
+  --line:rgba(116,228,255,.22);--glow:0 0 24px rgba(92,230,255,.28);
+  --ui-scale:1;--hud-opacity:1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100dvh;overflow:hidden;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:var(--bg);user-select:none;-webkit-user-select:none;touch-action:none}
+button,select,input{font:inherit;cursor:pointer}
+.game-shell{position:relative;width:100%;height:100dvh;overflow:hidden;background:radial-gradient(circle at 50% 10%,#112248 0%,#050b1a 55%,#02050e 100%)}
+canvas#game{display:block;width:100%;height:100%;touch-action:none}
+.game-shell.gfx-low canvas#game{filter:contrast(1.05)}
+.game-shell.gfx-high canvas#game{filter:saturate(1.18) contrast(1.08)}
+
+/* Damage / Upgrade Flashes */
+.screen-fx{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .18s ease}
+.screen-fx.dmg{background:radial-gradient(circle,transparent 48%,rgba(255,58,104,.45) 100%)}
+.screen-fx.upg{background:radial-gradient(circle,rgba(92,230,255,.22),transparent 70%)}
+
+/* HUD */
+.hud-top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;pointer-events:none;opacity:var(--hud-opacity);background:linear-gradient(to bottom,rgba(2,7,18,.88),rgba(2,7,18,0))}
+.hud-top.hidden{display:none}
+.hud-group{display:flex;align-items:center;gap:6px;pointer-events:auto;flex-wrap:wrap}
+.stat-pill{padding:5px 9px;border-radius:12px;background:rgba(7,21,43,.84);border:1px solid var(--line);backdrop-filter:blur(10px);min-width:58px;text-align:center;box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.stat-pill small{display:block;font-size:9px;color:var(--muted);line-height:1.1}
+.stat-pill strong{font-size:12px;font-variant-numeric:tabular-nums;color:#fff}
+.hp-bar-wrap{display:flex;flex-direction:column;gap:3px;min-width:126px;padding:5px 9px;border-radius:12px;background:rgba(7,21,43,.84);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.hp-head{display:flex;justify-content:space-between;font-size:9px;color:var(--muted)}
+.hp-track{height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#34e8ff,#5effb5);transition:width .18s ease}
+.pause-btn{width:38px;height:38px;border-radius:12px;border:1px solid rgba(116,228,255,.45);background:rgba(12,35,64,.9);color:#fff;font-size:14px;font-weight:900;display:grid;place-items:center;box-shadow:var(--glow)}
+.pause-btn[hidden]{display:none}
+
+/* Boss Bar */
+.bossbar{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:min(360px,86vw);opacity:0;transition:.25s;z-index:5;text-align:center;pointer-events:none}
+.bossbar.show{opacity:1}
+.bossbar label{display:block;font-size:11px;font-weight:800;color:#ffe2ea;text-shadow:0 2px 10px #000}
+.bossbar .track{height:11px;margin-top:4px;border:1px solid rgba(255,130,162,.65);border-radius:99px;background:rgba(46,14,34,.82);overflow:hidden;box-shadow:0 0 18px rgba(255,65,112,.35)}
+.bossbar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#ff2e63,#ff8da8,#ffd470)}
+
+/* Toast & Cinematic */
+.toast{position:absolute;top:98px;left:50%;transform:translateX(-50%) translateY(-8px);padding:8px 16px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid rgba(116,228,255,.65);background:rgba(5,19,38,.94);color:#ecfbff;opacity:0;pointer-events:none;transition:.22s ease;z-index:20;white-space:nowrap;box-shadow:var(--glow)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.cinema-banner{position:absolute;left:0;right:0;top:37%;z-index:7;text-align:center;pointer-events:none;opacity:0;transform:scale(.93);transition:.26s ease;background:linear-gradient(90deg,transparent,rgba(24,8,34,.92) 22%,rgba(92,16,52,.96) 50%,rgba(24,8,34,.92) 78%,transparent);padding:14px 0;border-top:1px solid rgba(255,107,146,.65);border-bottom:1px solid rgba(255,107,146,.65)}
+.cinema-banner.show{opacity:1;transform:scale(1)}
+.cinema-banner b{display:block;font-size:21px;color:#ffe6ec;letter-spacing:.6px}
+.cinema-banner small{font-size:12px;color:#ffa8bf}
+
+/* Touch Controls */
+.touch-layer{position:absolute;inset:0;z-index:6;pointer-events:none;direction:ltr;opacity:var(--hud-opacity)}
+.touch-layer.hidden{display:none}
+.joystick-zone{position:absolute;left:14px;bottom:max(16px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(14,42,74,.55),rgba(6,18,36,.82));border:2px solid rgba(116,228,255,.35);backdrop-filter:blur(6px);pointer-events:auto;touch-action:none;display:grid;place-items:center}
+.joystick-zone.hidden{display:none}
+.joystick-knob{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d4fbff,#2db4f5);border:2px solid rgba(255,255,255,.75);box-shadow:0 0 22px rgba(64,212,255,.55);pointer-events:none}
+.dpad-zone{position:absolute;left:14px;bottom:max(16px,env(safe-area-inset-bottom));width:142px;height:142px;display:grid;gap:6px;grid-template:repeat(3,1fr)/repeat(3,1fr);pointer-events:auto}
+.dpad-zone.hidden{display:none}
+.dpad-btn{border:1px solid rgba(155,233,255,.5);border-radius:14px;background:rgba(10,34,60,.84);color:#eaffff;font-size:18px;font-weight:900;display:grid;place-items:center;touch-action:none}
+.dpad-btn.pressed{background:#1b86b8;transform:scale(.93)}
+.dpad-btn.up{grid-area:1/2}.dpad-btn.left{grid-area:2/1}.dpad-btn.right{grid-area:2/3}.dpad-btn.down{grid-area:3/2}
+.action-zone{position:absolute;right:14px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,56px);gap:8px;align-items:end;pointer-events:auto}
+.act-btn{border:1px solid rgba(155,233,255,.55);border-radius:50%;background:rgba(10,35,64,.85);color:#eaffff;font-weight:800;display:grid;place-items:center;touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.45);position:relative;font-size:10px;transition:transform .1s}
+.act-btn.pressed{transform:scale(.92)}
+.act-btn.dash{width:56px;height:56px;border-color:rgba(92,230,255,.75)}
+.act-btn.bomb{width:56px;height:56px;background:rgba(96,52,18,.86);border-color:rgba(255,212,112,.75)}
+.act-btn.wpn{width:56px;height:56px;background:rgba(56,28,96,.88);border-color:rgba(198,154,255,.75)}
+.act-btn.fire{grid-column:2/4;justify-self:end;width:90px;height:90px;font-size:14px;background:radial-gradient(circle at 35% 30%,#4bd2ff,#0f5c96);border:2px solid rgba(200,248,255,.85);box-shadow:0 0 28px rgba(46,204,255,.5)}
+.act-btn .badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--gold);color:#1d1200;font-size:10px;font-weight:900;display:grid;place-items:center}
+
+/* Overlay & Shell */
+.overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:12px;overflow-y:auto;background:linear-gradient(180deg,rgba(2,7,18,.42),rgba(3,9,24,.78) 55%,rgba(2,6,16,.92));backdrop-filter:blur(6px);transition:opacity .22s ease}
+.overlay.hidden{opacity:0;pointer-events:none}
+.panel{width:min(980px,100%);max-height:95dvh;overflow-y:auto;padding:16px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(160deg,rgba(12,30,58,.92),rgba(5,14,29,.96));box-shadow:0 28px 80px rgba(0,0,0,.72),inset 0 1px rgba(255,255,255,.12);animation:panelIn .24s ease;transform:scale(var(--ui-scale));transform-origin:center}
+@keyframes panelIn{from{opacity:0;transform:translateY(10px) scale(calc(var(--ui-scale) * .97))}to{opacity:1;transform:translateY(0) scale(var(--ui-scale))}}
+
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid rgba(116,228,255,.16)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-badge{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#031222;background:linear-gradient(135deg,#7cf0ff,#9e78ff);box-shadow:0 0 22px rgba(92,230,255,.45)}
+.brand h1{margin:0;font-size:20px;letter-spacing:.5px;background:linear-gradient(90deg,#fff,#7cf0ff,#c79eff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.brand small{display:block;font-size:10px;color:var(--muted)}
+.currencies{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.curr-pill{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(7,21,43,.9);border:1px solid var(--line);font-size:12px;font-weight:800}
+.curr-pill.gold{border-color:rgba(255,212,112,.45);color:var(--gold)}
+.curr-pill.gem{border-color:rgba(168,107,255,.5);color:#dcbaff}
+.curr-pill.xp{border-color:rgba(92,230,255,.45);color:var(--cyan)}
+
+.nav-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 14px}
+.tab-btn{padding:8px 12px;border-radius:12px;border:1px solid rgba(116,228,255,.22);background:rgba(9,24,46,.85);color:var(--muted);font-size:12px;font-weight:800;transition:.16s}
+.tab-btn:hover{color:#fff;border-color:rgba(116,228,255,.55);transform:translateY(-1px)}
+.tab-btn.active{color:#031222;background:linear-gradient(110deg,#7cf0ff,#48b8ff,#b48aff);border-color:transparent;box-shadow:0 6px 20px rgba(72,184,255,.35)}
+
+/* Main Menu Layout */
+.home-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:14px;align-items:stretch}
+@media (max-width:780px){.home-grid{grid-template-columns:1fr}}
+.hero-stage{position:relative;border-radius:20px;padding:16px;border:1px solid var(--line);background:radial-gradient(circle at 50% 35%,rgba(92,230,255,.18),rgba(168,107,255,.08) 48%,rgba(5,13,27,.92) 100%);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:295px}
+.hero-canvas{width:100%;height:185px;display:block;margin:0 auto}
+.hero-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hero-meta b{font-size:17px;color:#fff}
+.hero-meta small{color:var(--muted);font-size:11px}
+.pill-tag{padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(92,230,255,.14);border:1px solid rgba(92,230,255,.4);color:var(--cyan)}
+.pill-tag.legendary{background:rgba(255,212,112,.16);border-color:rgba(255,212,112,.55);color:var(--gold)}
+
+.side-stack{display:flex;flex-direction:column;gap:10px}
+.glass-card{padding:12px;border-radius:16px;background:rgba(8,22,42,.82);border:1px solid var(--line)}
+.glass-card h3{margin:0 0 8px;font-size:13px;color:var(--cyan);display:flex;justify-content:space-between;align-items:center}
+.xp-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:6px}
+.xp-bar i{display:block;height:100%;background:linear-gradient(90deg,#5ce6ff,#b48aff)}
+
+.banner-strip{margin-top:12px;padding:10px 14px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(45,140,255,.22),rgba(168,107,255,.22));border:1px solid rgba(180,138,255,.4);font-size:12px}
+
+/* Cards & Grids */
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.mode-card{padding:14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(155deg,rgba(12,30,58,.9),rgba(6,15,30,.95));color:var(--text);text-align:right;transition:.18s ease}
+.mode-card:hover{transform:translateY(-2px);border-color:var(--cyan)}
+.mode-card.active{border-color:var(--gold);box-shadow:0 0 24px rgba(255,212,112,.22);background:linear-gradient(155deg,rgba(32,46,78,.95),rgba(12,22,42,.96))}
+.mode-card b{display:block;font-size:15px;color:#fff}
+.mode-card small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.45}
+.mode-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
+.card{position:relative;padding:12px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(13,32,60,.92),rgba(6,14,28,.96));text-align:center;transition:.18s ease}
+.card:hover{transform:translateY(-3px);border-color:rgba(124,240,255,.6)}
+.card.selected{border-color:var(--cyan);box-shadow:var(--glow)}
+.card.locked{opacity:.86}
+.card canvas{width:96px;height:70px;display:block;margin:0 auto 6px}
+.card b{display:block;font-size:13px}
+.card small{display:block;color:var(--muted);font-size:10px;line-height:1.35;margin-top:2px}
+.rarity{position:absolute;top:8px;left:8px;font-size:9px;font-weight:900;padding:2px 7px;border-radius:999px;border:1px solid currentColor}
+.r-common{color:#9fd3e8}
+.r-rare{color:#5ce6ff}
+.r-epic{color:#c996ff}
+.r-legendary{color:#ffd470}
+
+.stat-bars{display:grid;gap:4px;margin-top:7px;text-align:right}
+.stat-row{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--muted)}
+.stat-row i{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.1);display:block;overflow:hidden;position:relative}
+.stat-row i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--v,50%);background:linear-gradient(90deg,var(--cyan),var(--purple))}
+
+.mini-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.mini-btn{padding:5px 8px;border-radius:9px;border:1px solid rgba(116,228,255,.45);background:rgba(17,48,78,.9);color:#fff;font-size:10px;font-weight:800;transition:.14s}
+.mini-btn:disabled{opacity:.45;cursor:not-allowed}
+.mini-btn:active{transform:scale(.95)}
+.mini-btn.gold{background:linear-gradient(110deg,#ffe6a3,#e6a335);color:#1f1300;border:0}
+.mini-btn.gem{background:linear-gradient(110deg,#c59bff,#7e4dff);color:#fff;border:0}
+.mini-btn.ok{background:rgba(22,94,68,.9);border-color:rgba(78,255,181,.65);color:#b9ffe2}
+
+.compare-box{margin-top:12px;padding:12px;border-radius:16px;background:rgba(7,20,38,.88);border:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;text-align:center}
+
+.list-box{display:grid;gap:8px}
+.row-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;background:rgba(7,21,42,.88);border:1px solid var(--line);text-align:right;flex-wrap:wrap}
+.row-item b{display:block;font-size:13px}
+.row-item small{color:var(--muted);font-size:11px}
+.m-prog{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:6px;min-width:160px}
+.m-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan))}
+
+.galaxy-map{position:relative;padding:16px;border-radius:20px;border:1px solid var(--line);background:radial-gradient(circle at 20% 20%,rgba(92,230,255,.12),transparent 45%),radial-gradient(circle at 80% 75%,rgba(168,107,255,.14),transparent 45%),rgba(4,11,24,.95);display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.node{padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(9,24,48,.88);position:relative;transition:.18s}
+.node.unlocked:hover{transform:translateY(-3px);border-color:var(--cyan)}
+.node.active{border-color:var(--gold);box-shadow:0 0 24px rgba(255,212,112,.22)}
+.node.locked{opacity:.65}
+.planet-dot{width:34px;height:34px;border-radius:50%;margin-bottom:8px;box-shadow:0 0 18px currentColor}
+
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.info{padding:10px;border-radius:14px;background:rgba(7,21,42,.88);border:1px solid var(--line);text-align:center}
+.info strong{display:block;font-size:17px;color:#fff}
+.info small{color:var(--muted);font-size:10px}
+
+.settings{display:grid;gap:8px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:14px;background:rgba(7,21,42,.88);border:1px solid var(--line);font-size:12px;flex-wrap:wrap}
+.setting select,.setting input[type="text"],.setting input[type="range"]{accent-color:var(--cyan)}
+.setting select,.setting input[type="text"]{padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#0c2340;color:#fff}
+.toggle-row{display:flex;gap:5px;flex-wrap:wrap}
+.seg-btn{padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:#0c223c;color:var(--muted);font-size:11px;font-weight:800}
+.seg-btn.active{background:linear-gradient(110deg,#7cf0ff,#48b8ff);color:#031222;border-color:transparent}
+
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid rgba(116,228,255,.45);border-radius:14px;padding:11px 16px;color:#fff;background:rgba(15,43,74,.9);font-size:13px;font-weight:800;transition:.16s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:hover:not(:disabled){transform:translateY(-1px);border-color:var(--cyan)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.primary{flex:1;min-width:220px;font-size:16px;font-weight:900;border:0;color:#031222;background:linear-gradient(110deg,#7cf0ff,#38bdf8,#b48aff);box-shadow:0 10px 28px rgba(56,189,248,.35)}
+.btn.gold{border:0;color:#1e1200;background:linear-gradient(110deg,#ffe6a3,#e6a335)}
+.btn.danger{border-color:rgba(255,77,121,.65);background:rgba(92,24,48,.88)}
+
+.modal-confirm{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(1,4,12,.76);backdrop-filter:blur(6px);padding:16px}
+.modal-confirm[hidden]{display:none}
+.modal-box{width:min(380px,100%);padding:18px;border-radius:18px;background:#0a1c36;border:1px solid var(--line);text-align:center}
+</style>
+</head>
+<body>
+<div class="game-shell" id="gameShell">
+  <canvas id="game"></canvas>
+  <div class="screen-fx dmg" id="dmgFx"></div>
+  <div class="screen-fx upg" id="upgFx"></div>
+
+  <div class="hud-top hidden" id="hudTop">
+    <div class="hud-group">
+      <div class="hp-bar-wrap">
+        <div class="hp-head"><span>الدرع والصحة</span><strong id="livesHud">3</strong></div>
+        <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
+      </div>
+      <div class="stat-pill"><small>المرحلة</small><strong id="stageHud">01</strong></div>
+      <div class="stat-pill"><small>النقاط</small><strong id="scoreHud">0000</strong></div>
+      <div class="stat-pill"><small>العملات</small><strong id="coinsHud">0</strong></div>
+    </div>
+    <div class="hud-group">
+      <div class="stat-pill"><small>الأفضل</small><strong id="bestHud">0000</strong></div>
+      <button class="pause-btn" id="pauseBtn" hidden>Ⅱ</button>
+    </div>
+  </div>
+
+  <div class="bossbar" id="bossbar">
+    <label id="bossLabel">الزعيم • TITAN</label>
+    <div class="track"><i id="bossFill"></i></div>
+  </div>
+
+  <div class="cinema-banner" id="cinemaBanner">
+    <b id="cinemaTitle">تحذير: اقتراب زعيم</b>
+    <small id="cinemaSub">استعد للمواجهة</small>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="touch-layer hidden" id="touchLayer">
+    <div class="joystick-zone" id="joystickZone"><div class="joystick-knob" id="joystickKnob"></div></div>
+    <div class="dpad-zone hidden" id="dpadZone">
+      <button class="dpad-btn up" data-dir="up" type="button">▲</button>
+      <button class="dpad-btn left" data-dir="left" type="button">◀</button>
+      <button class="dpad-btn right" data-dir="right" type="button">▶</button>
+      <button class="dpad-btn down" data-dir="down" type="button">▼</button>
+    </div>
+    <div class="action-zone">
+      <button class="act-btn dash" id="dashBtn" type="button">اندفاع</button>
+      <button class="act-btn bomb" id="bombBtn" type="button">قنبلة<span class="badge" id="bombBadge">3</span></button>
+      <button class="act-btn wpn" id="wpnBtn" type="button">سلاح<span class="badge" id="wpnBadge">1</span></button>
+      <button class="act-btn fire" id="fireBtn" type="button">إطلاق</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+
+  <div class="modal-confirm" id="confirmModal" hidden>
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px">تأكيد إعادة الضبط</h3>
+      <p style="margin:0 0 14px;font-size:12px;color:var(--muted)">سيتم مسح جميع العملات والبلورات والطائرات والمهام والأرقام القياسية نهائياً.</p>
+      <div class="actions">
+        <button class="btn danger" id="confirmYes">نعم، احذف الكل</button>
+        <button class="btn" id="confirmNo">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const canvas=$("#game"),ctx=canvas.getContext("2d");
+const overlay=$("#overlay"),panel=$("#panel"),touchLayer=$("#touchLayer"),hudTop=$("#hudTop");
+
+let W=window.innerWidth,H=window.innerHeight,DPR=Math.min(window.devicePixelRatio||1,2);
+let player=null;
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function fmt(n){return Math.floor(n).toString().padStart(4,"0")}
+
+function resize(){
+  W=window.innerWidth;H=window.innerHeight;
+  const cap=saveData?.graphics==="low"?1.25:saveData?.graphics==="high"?2.5:2;
+  DPR=Math.min(window.devicePixelRatio||1,cap);
+  canvas.width=Math.floor(W*DPR);canvas.height=Math.floor(H*DPR);
+  canvas.style.width=W+"px";canvas.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(player){player.x=clamp(player.x,28,W-28);player.y=clamp(player.y,68,H-65)}
+}
+window.addEventListener("resize",resize);
+
+/* 12 Planes */
+const PLANES=[
+  {id:"falcon",name:"الصقر الشبح",rarity:"common",desc:"متوازن وسريع",speed:340,rate:.16,damage:1,hp:3,price:0,color:"#45d4ff",accent:"#dff9ff",shape:0},
+  {id:"viper",name:"الأفعى",rarity:"common",desc:"سرعة وإطلاق خاطف",speed:410,rate:.105,damage:1,hp:2,price:250,color:"#ffbe4f",accent:"#fff0bd",shape:1},
+  {id:"titan",name:"المدرّع",rarity:"rare",desc:"نيران قوية ودرع عالٍ",speed:275,rate:.23,damage:2,hp:5,price:450,color:"#b178ff",accent:"#f0e3ff",shape:2},
+  {id:"phantom",name:"الشبح",rarity:"rare",desc:"مناورة عالية",speed:345,rate:.17,damage:1.3,hp:3,price:650,color:"#5dffad",accent:"#e0ffef",shape:3},
+  {id:"valkyrie",name:"فالكيري",rarity:"rare",desc:"هجوم مجنح متطور",speed:375,rate:.13,damage:1.6,hp:4,price:950,color:"#ff6ea8",accent:"#ffe0ec",shape:4},
+  {id:"nova",name:"نوفا",rarity:"epic",desc:"طاقة نجمية مكثفة",speed:360,rate:.14,damage:1.8,hp:4,price:1300,color:"#66b2ff",accent:"#dceeff",shape:5},
+  {id:"aegis",name:"إيجيس",rarity:"epic",desc:"حصن دفاعي ضخم",speed:290,rate:.2,damage:2.1,hp:7,price:1750,color:"#70ffe0",accent:"#e3fff9",shape:6},
+  {id:"eclipse",name:"الكسوف",rarity:"epic",desc:"شبح مظلم خاطف",speed:425,rate:.11,damage:1.9,hp:4,price:2250,color:"#d278ff",accent:"#f5e3ff",shape:7},
+  {id:"helios",name:"هيليوس",rarity:"epic",desc:"نيران شمسية حارقة",speed:385,rate:.12,damage:2.5,hp:5,price:2900,color:"#ffd24c",accent:"#fff6d1",shape:8},
+  {id:"leviathan",name:"لوياثان",rarity:"legendary",desc:"مدمرة الأعماق",speed:315,rate:.16,damage:3,hp:8,price:3700,color:"#3bf0c4",accent:"#d6fff5",shape:9},
+  {id:"kronos",name:"كرونوس",rarity:"legendary",desc:"دقة زمنية فائقة",speed:440,rate:.095,damage:2.8,hp:6,price:4700,color:"#ff8f5e",accent:"#ffe6db",shape:10},
+  {id:"omega",name:"أوميغا الإمبراطوري",rarity:"legendary",desc:"قمة الترسانة الفضائية",speed:460,rate:.085,damage:3.6,hp:10,price:6000,color:"#ff4d8d",accent:"#ffe3ee",shape:11}
+];
+
+const RARITY_LABELS={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري"};
+
+const COSMETICS=[
+  {id:"neon_cyan",name:"محرك نيون سماوي",price:180,gemPrice:0,color:"#5ce6ff"},
+  {id:"solar_gold",name:"لهب شمسي ذهبي",price:320,gemPrice:0,color:"#ffd470"},
+  {id:"void_violet",name:"نبض الفراغ البنفسجي",price:0,gemPrice:15,color:"#c27bff"},
+  {id:"emerald_core",name:"نواة زمردية",price:420,gemPrice:0,color:"#4effb5"}
+];
+
+/* 6 Weapons */
+const WEAPONS=[
+  {id:"twin",name:"رشاش ثنائي",desc:"طلقات متوازية سريعة",price:0,color:"#70e8ff"},
+  {id:"triple",name:"ثلاثي الانتشار",desc:"3 مسارات تغطية",price:300,color:"#5dffad"},
+  {id:"laser",name:"ليزر طاقي",desc:"شعاع اختراق عالي",price:600,color:"#ff5878"},
+  {id:"plasma",name:"مدفع بلازما",desc:"كرات انفجارية ثقيلة",price:1000,color:"#c69aff"},
+  {id:"missile",name:"صواريخ موجهة",desc:"تلاحق الأهداف تلقائياً",price:1500,color:"#ffd477"},
+  {id:"arc",name:"سلاح كهربائي",desc:"صواعق متسلسلة",price:2200,color:"#4df0ff"}
+];
+
+/* 6 Galaxies */
+const GALAXIES=[
+  {name:"السديم القرمزي",diff:"مبتدئ",reward:"120 عملة",bg1:"#08091e",bg2:"#230b2c",neb:"#ff3d7b2a",star:"#ffd9ea",planet:"#b84579",enemyTint:"#ff6f79"},
+  {name:"الحزام الجليدي",diff:"متوسط",reward:"180 عملة",bg1:"#041324",bg2:"#0c3454",neb:"#38d6ff2b",star:"#d9f7ff",planet:"#48b5e8",enemyTint:"#7be8ff"},
+  {name:"الثقب الذهبي",diff:"متقدم",reward:"260 عملة",bg1:"#161006",bg2:"#3a260a",neb:"#ffb83829",star:"#fff0c4",planet:"#e69c35",enemyTint:"#ffd477"},
+  {name:"العاصفة الزمردية",diff:"صعب",reward:"350 عملة + 10 بلورات",bg1:"#041b17",bg2:"#0a4236",neb:"#2effa826",star:"#d6fff0",planet:"#2dc997",enemyTint:"#71e5ad"},
+  {name:"النواة البنفسجية",diff:"نخبة",reward:"480 عملة + 15 بلورة",bg1:"#120624",bg2:"#2f1154",neb:"#b65cff2b",star:"#eed8ff",planet:"#934ce6",enemyTint:"#c69aff"},
+  {name:"أفق الفراغ",diff:"أسطوري",reward:"700 عملة + 30 بلورة",bg1:"#02050d",bg2:"#0b1426",neb:"#4f8cff22",star:"#ffffff",planet:"#5b86d6",enemyTint:"#ff85a1"}
+];
+
+/* 5 Bosses */
+const BOSSES=[
+  {name:"الطاغية الحديدي • TITAN",hp:220,color:"#e84c79",pattern:0},
+  {name:"مدمرة الصقيع • CRYO-IX",hp:320,color:"#4cd4ff",pattern:1},
+  {name:"حارس الشمس • SOL-V",hp:430,color:"#ffae38",pattern:2},
+  {name:"ظل السديم • VOID-X",hp:560,color:"#b86bff",pattern:3},
+  {name:"إمبراطور المجرة • OMEGA-CORE",hp:720,color:"#ff4588",pattern:4}
+];
+
+const MODES=[
+  {id:"story",name:"Story Mode — القصة",desc:"6 مجرات وزعماء متصاعدون",diff:"متوازن",reward:"عملات + XP + فتح مجرات"},
+  {id:"endless",name:"Endless Mode — اللانهائي",desc:"موجات متواصلة ومكافآت مضاعفة",diff:"متصاعد",reward:"عملات مضاعفة + أرقام قياسية"},
+  {id:"boss_rush",name:"Boss Rush — الزعماء",desc:"مواجهة الزعماء الـ 5 مباشرة",diff:"صعب",reward:"بلورات + XP ضخم"},
+  {id:"challenge",name:"Challenges — التحديات",desc:"سرعة عالية وأعداء نخبة",diff:"نخبة",reward:"صناديق + مكافآت خاصة"}
+];
+
+const ACHIEVEMENTS=[
+  {id:"first_kill",title:"أول إسقاط",desc:"دمّر 10 أعداء",target:10,reward:120,stat:"totalKills"},
+  {id:"ace",title:"طيار خبير",desc:"دمّر 100 عدو",target:100,reward:450,stat:"totalKills"},
+  {id:"boss_slayer",title:"قاهر الزعماء",desc:"اهزم 3 زعماء",target:3,reward:600,stat:"bossKills"},
+  {id:"rich",title:"ثروة المجرة",desc:"اجمع 2000 عملة",target:2000,reward:500,stat:"totalCoins"},
+  {id:"fleet",title:"قائد الأسطول",desc:"امتلك 4 طائرات",target:4,reward:700,stat:"planesCount"}
+];
+
+const DEFAULT_SAVE={
+  playerName:"قائد السماء",avatar:"🚀",xp:0,
+  battles:0,wins:0,losses:0,
+  best:0,runs:0,coins:350,gems:25,totalCoins:350,totalKills:0,bossKills:0,
+  unlockedPlanes:["falcon"],selectedPlane:"falcon",comparePlane:"viper",planeLevels:{falcon:1},
+  unlockedWeapons:["twin"],selectedWeapon:"twin",weaponLevels:{twin:1},
+  unlockedCosmetics:["neon_cyan"],selectedCosmetic:"neon_cyan",
+  unlockedGalaxies:0,
+  difficulty:"normal",controlMode:"joystick",sensitivity:1,graphics:"medium",hudSize:"normal",haptics:true,lang:"ar",
+  sound:true,musicVol:.6,sfxVol:.8,
+  lastDaily:0,streak:0,
+  missions:[
+    {id:"m_kills",kind:"daily",title:"تصفية السرب (15 عدو)",progress:0,target:15,reward:180,claimed:false},
+    {id:"m_coins",kind:"daily",title:"جمع الغنائم (120 عملة)",progress:0,target:120,reward:150,claimed:false},
+    {id:"m_boss",kind:"daily",title:"إسقاط زعيم (1)",progress:0,target:1,reward:300,claimed:false},
+    {id:"w_kills",kind:"weekly",title:"كاسح المجرات (120 عدو)",progress:0,target:120,reward:650,claimed:false},
+    {id:"s_gal",kind:"story",title:"تحرير 3 مجرات",progress:0,target:3,reward:800,claimed:false},
+    {id:"c_boss",kind:"special",title:"تحدي الزعماء (3 زعماء)",progress:0,target:3,reward:900,claimed:false}
+  ],
+  claimedAch:[]
+};
+
+function loadSave(){
+  try{
+    const raw=JSON.parse(localStorage.getItem("sw_pro_save")||"null");
+    const legacyBest=Number(localStorage.getItem("sw_best")||0);
+    const legacyRuns=Number(localStorage.getItem("sw_runs")||0);
+    const merged=Object.assign({},DEFAULT_SAVE,raw||{});
+    merged.best=Math.max(merged.best||0,Number.isFinite(legacyBest)?legacyBest:0);
+    merged.runs=Math.max(merged.runs||0,Number.isFinite(legacyRuns)?legacyRuns:0);
+    merged.planeLevels=Object.assign({falcon:1},merged.planeLevels||{});
+    merged.weaponLevels=Object.assign({twin:1},merged.weaponLevels||{});
+    if(!Array.isArray(merged.unlockedPlanes)||!merged.unlockedPlanes.length)merged.unlockedPlanes=["falcon"];
+    if(!Array.isArray(merged.unlockedWeapons)||!merged.unlockedWeapons.length)merged.unlockedWeapons=["twin"];
+    if(!Array.isArray(merged.unlockedCosmetics)||!merged.unlockedCosmetics.length)merged.unlockedCosmetics=["neon_cyan"];
+    if(!Array.isArray(merged.missions)||!merged.missions.length)merged.missions=DEFAULT_SAVE.missions.map(m=>({...m}));
+    if(!Array.isArray(merged.claimedAch))merged.claimedAch=[];
+    return merged;
+  }catch{return JSON.parse(JSON.stringify(DEFAULT_SAVE))}
+}
+let saveData=loadSave();
+function persist(){
+  try{
+    localStorage.setItem("sw_pro_save",JSON.stringify(saveData));
+    localStorage.setItem("sw_best",String(saveData.best));
+    localStorage.setItem("sw_runs",String(saveData.runs));
+  }catch{}
+}
+function addCoins(amount){
+  const v=Math.max(0,Math.round(amount));
+  saveData.coins+=v;
+  saveData.totalCoins=(saveData.totalCoins||0)+v;
+  trackMission("m_coins",v);
+}
+
+function getLevelFromXp(xp){return Math.floor(Math.sqrt((xp||0)/120))+1}
+function getPlaneById(id){return PLANES.find(p=>p.id===id)||PLANES[0]}
+function getWeaponById(id){return WEAPONS.find(w=>w.id===id)||WEAPONS[0]}
+function getCosmeticById(id){return COSMETICS.find(c=>c.id===id)||COSMETICS[0]}
+function planeLevel(id){return saveData.planeLevels[id]||1}
+function weaponLevel(id){return saveData.weaponLevels[id]||1}
+
+/* Runtime State */
+let mode="story",activeTab="home",shopCat="all",state="menu",stage=1,galaxyIdx=0,bossIdx=0,score=0,runCoins=0,runGems=0,runKills=0,runBossKills=0,kills=0,lives=3,maxLives=3,ammo=3,combo=0,comboTimer=0;
+let shots=[],foes=[],enemyShots=[],particles=[],drops=[],beams=[],boss=null;
+let last=performance.now(),clock=0,spawn=0,fire=0,dash=0,dashCooldown=0,invuln=0,damageFlash=0,shake=0,toastTimer=0,cinemaTimer=0,musicTimer=0,audio=null;
+
+let stars=[],nebulas=[],planets=[];
+function initSpace(){
+  stars=[];nebulas=[];planets=[];
+  const g=GALAXIES[galaxyIdx%GALAXIES.length];
+  const starCount=saveData.graphics==="low"?55:saveData.graphics==="high"?160:110;
+  for(let i=0;i<starCount;i++){
+    stars.push({x:Math.random()*Math.max(W,400),y:Math.random()*Math.max(H,800),z:.35+Math.random()*1.9,size:.6+Math.random()*1.8,tw:Math.random()*Math.PI*2});
+  }
+  for(let i=0;i<4;i++){
+    nebulas.push({x:Math.random()*Math.max(W,400),y:Math.random()*Math.max(H,800),r:120+Math.random()*150,v:7+Math.random()*11,color:g.neb});
+  }
+  planets=[
+    {x:W*.2,y:H*.24,r:36,v:5,c:g.planet,ring:true},
+    {x:W*.82,y:H*.66,r:23,v:8,c:g.enemyTint,ring:false}
+  ];
+}
+
+function applyVisualSettings(){
+  document.documentElement.dir=saveData.lang==="en"?"ltr":"rtl";
+  const shell=$("#gameShell");
+  shell.classList.remove("gfx-low","gfx-medium","gfx-high");
+  shell.classList.add("gfx-"+(saveData.graphics||"medium"));
+  const scale=saveData.hudSize==="compact"?.92:saveData.hudSize==="large"?1.06:1;
+  shell.style.setProperty("--ui-scale",scale);
+  resize();initSpace();
+}
+
+/* Input */
+const input={dx:0,dy:0,fire:false};
+const dpadState={up:false,down:false,left:false,right:false};
+const joyState={active:false,id:null,dx:0,dy:0};
+const keys=new Set();
+
+function syncKeyboardVector(){
+  let x=(keys.has("arrowright")||keys.has("d")?1:0)-(keys.has("arrowleft")||keys.has("a")?1:0);
+  let y=(keys.has("arrowdown")||keys.has("s")?1:0)-(keys.has("arrowup")||keys.has("w")?1:0);
+  if(x||y){const l=Math.hypot(x,y)||1;input.dx=x/l;input.dy=y/l}
+  else if(!joyState.active){
+    let dx=(dpadState.right?1:0)-(dpadState.left?1:0);
+    let dy=(dpadState.down?1:0)-(dpadState.up?1:0);
+    const l=Math.hypot(dx,dy)||1;input.dx=dx/l;input.dy=dy/l;
+  }
+}
+function updateInputVector(){
+  if(joyState.active){input.dx=joyState.dx;input.dy=joyState.dy}
+  else syncKeyboardVector();
+}
+function applyControlMode(){
+  const joy=$("#joystickZone"),dp=$("#dpadZone");
+  if(saveData.controlMode==="joystick"){joy.classList.remove("hidden");dp.classList.add("hidden")}
+  else{joy.classList.add("hidden");dp.classList.remove("hidden")}
+}
+function resetInputs(){
+  dpadState.up=dpadState.down=dpadState.left=dpadState.right=false;
+  joyState.active=false;joyState.id=null;joyState.dx=0;joyState.dy=0;
+  keys.clear();input.dx=0;input.dy=0;input.fire=false;
+  $("#joystickKnob").style.transform="translate(0,0)";
+  document.querySelectorAll(".pressed").forEach(el=>el.classList.remove("pressed"));
+}
+
+/* Audio & Haptics */
+function ensureAudio(){
+  if(!saveData.sound)return null;
+  try{
+    audio??=new(window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==="suspended")audio.resume();
+    return audio;
+  }catch{return null}
+}
+function beep(f=500,d=.05,v=.022,type="sawtooth"){
+  if(!saveData.sound)return;
+  const ac=ensureAudio();if(!ac)return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=f;g.gain.value=Math.max(.001,v*(saveData.sfxVol??.8));
+    g.gain.exponentialRampToValueAtTime(.0008,ac.currentTime+d);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
+  }catch{}
+}
+function playMusicTick(){
+  if(!saveData.sound||state!=="playing")return;
+  const notes=[110,146.8,164.8,130.8,196];
+  const n=notes[Math.floor(clock*2)%notes.length];
+  beep(n,.14,.012*(saveData.musicVol??.6),"triangle");
+}
+function vibrate(ms=25){if(saveData.haptics&&navigator.vibrate)try{navigator.vibrate(ms)}catch{}}
+
+function triggerFx(id){
+  const el=$(id);if(!el)return;
+  el.style.opacity="1";
+  setTimeout(()=>{el.style.opacity="0"},220);
+}
+function show(html){
+  panel.innerHTML=html;
+  overlay.classList.remove("hidden");
+  hudTop.classList.add("hidden");
+  touchLayer.classList.add("hidden");
+  bindMenuEvents();
+  renderPreviews();
+}
+function hide(){
+  overlay.classList.add("hidden");
+  if(state==="playing"){
+    hudTop.classList.remove("hidden");
+    touchLayer.classList.remove("hidden");
+    applyControlMode();
+  }
+}
+function toast(t){$("#toast").textContent=t;$("#toast").classList.add("show");toastTimer=1.7}
+function cinema(title,sub){
+  $("#cinemaTitle").textContent=title;$("#cinemaSub").textContent=sub;
+  $("#cinemaBanner").classList.add("show");cinemaTimer=2.0;beep(140,.45,.06,"sawtooth");
+}
+
+function trackMission(id,amount){
+  const m=saveData.missions.find(x=>x.id===id);
+  if(m&&!m.claimed){m.progress=Math.min(m.target,m.progress+amount)}
+}
+
+function hud(){
+  $("#stageHud").textContent=String(stage).padStart(2,"0");
+  $("#scoreHud").textContent=fmt(score);
+  $("#livesHud").textContent=lives;
+  $("#coinsHud").textContent=saveData.coins+runCoins;
+  $("#bestHud").textContent=fmt(saveData.best);
+  $("#hpFill").style.width=clamp((lives/Math.max(1,maxLives))*100,0,100)+"%";
+  $("#bombBadge").textContent=ammo;
+  const wIdx=WEAPONS.findIndex(w=>w.id===saveData.selectedWeapon)+1;
+  $("#wpnBadge").textContent=wIdx||1;
+  if(score>saveData.best)saveData.best=score;
+  const dashBtn=$("#dashBtn");
+  if(dashCooldown>0){dashBtn.style.opacity=".5";dashBtn.textContent=Math.ceil(dashCooldown)+"s"}
+  else{dashBtn.style.opacity="1";dashBtn.textContent="اندفاع"}
+}
+
+/* Plane Draw */
+function drawPlaneOn(g,x,y,color,accent,shape,tilt,scale,thrusterColor){
+  g.save();g.translate(x,y);g.rotate(tilt);g.scale(scale,scale);
+  const fl=9+Math.random()*9;
+  g.fillStyle=thrusterColor||accent;
+  g.beginPath();g.moveTo(-6,18);g.lineTo(0,22+fl);g.lineTo(6,18);g.closePath();g.fill();
+  g.fillStyle="#132b44";g.strokeStyle=accent;g.lineWidth=1.5;
+  const wingSpread=26+(shape%5)*4;
+  g.beginPath();
+  g.moveTo(0,-28);g.lineTo(-wingSpread,10);g.lineTo(-wingSpread*.72,21);
+  g.lineTo(-9,14);g.lineTo(9,14);g.lineTo(wingSpread*.72,21);g.lineTo(wingSpread,10);
+  g.closePath();g.fill();g.stroke();
+  g.fillStyle=color;
+  g.beginPath();g.moveTo(0,-36);g.lineTo(10,-4);g.lineTo(8,19);g.lineTo(-8,19);g.lineTo(-10,-4);g.closePath();g.fill();
+  if(shape>=4){g.strokeStyle=color;g.lineWidth=2;g.beginPath();g.moveTo(-wingSpread*.9,-6);g.lineTo(0,-18);g.lineTo(wingSpread*.9,-6);g.stroke()}
+  g.fillStyle="#e8fbff";g.beginPath();g.ellipse(0,-12,4,8,0,0,Math.PI*2);g.fill();
+  g.restore();
+}
+
+function renderPreviews(){
+  const cos=getCosmeticById(saveData.selectedCosmetic);
+  panel.querySelectorAll("canvas[data-plane-preview]").forEach(c=>{
+    const p=getPlaneById(c.dataset.planePreview);
+    const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
+    drawPlaneOn(g,c.width/2,c.height/2+5,p.color,p.accent,p.shape,0,.72,cos.color);
+  });
+  const hero=panel.querySelector("#heroPlaneCanvas");
+  if(hero){
+    const p=getPlaneById(saveData.selectedPlane);
+    const g=hero.getContext("2d");
+    const drawHero=()=>{
+      g.clearRect(0,0,hero.width,hero.height);
+      const grad=g.createRadialGradient(hero.width/2,hero.height/2,12,hero.width/2,hero.height/2,110);
+      grad.addColorStop(0,cos.color+"44");grad.addColorStop(1,"transparent");
+      g.fillStyle=grad;g.fillRect(0,0,hero.width,hero.height);
+      const bob=Math.sin(performance.now()*.004)*6;
+      drawPlaneOn(g,hero.width/2,hero.height/2+bob,p.color,p.accent,p.shape,Math.sin(performance.now()*.002)*.06,1.65,cos.color);
+    };
+    drawHero();
+    if(window._heroRaf)cancelAnimationFrame(window._heroRaf);
+    const step=()=>{if(!panel.querySelector("#heroPlaneCanvas"))return;drawHero();window._heroRaf=requestAnimationFrame(step)};
+    window._heroRaf=requestAnimationFrame(step);
+  }
+}
+
+function currencyHeader(){
+  const lv=getLevelFromXp(saveData.xp);
+  return `
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">SW</div>
+        <div><h1>SKY WINGS PRO</h1><small>أجنحة السماء • ${saveData.avatar} ${saveData.playerName}</small></div>
+      </div>
+      <div class="currencies">
+        <span class="curr-pill xp">Lv.${lv}</span>
+        <span class="curr-pill gold">🪙 ${saveData.coins}</span>
+        <span class="curr-pill gem">💎 ${saveData.gems}</span>
+      </div>
+    </div>
+  `;
+}
+
+function navBar(){
+  const tabs=[
+    ["home","الرئيسية"],["modes","الأنماط"],["hangar","الطائرات"],["shop","المتجر"],
+    ["galaxy","المجرات"],["missions","المهمات"],["profile","الملف"],["settings","الإعدادات"]
+  ];
+  return `<div class="nav-tabs">${tabs.map(([id,lbl])=>`<button class="tab-btn ${activeTab===id?"active":""}" data-tab="${id}">${lbl}</button>`).join("")}</div>`;
+}
+
+function renderMenu(){
+  state="menu";resetInputs();$("#pauseBtn").hidden=true;$("#bossbar").classList.remove("show");
+  const p=getPlaneById(saveData.selectedPlane);
+  const cos=getCosmeticById(saveData.selectedCosmetic);
+  const lv=getLevelFromXp(saveData.xp);
+  const xpInto=saveData.xp-(lv-1)*(lv-1)*120;
+  const xpNeed=Math.max(120,lv*lv*120-(lv-1)*(lv-1)*120);
+  const nowDay=Math.floor(Date.now()/86400000);
+  const canDaily=saveData.lastDaily<nowDay;
+  const claimableMissions=saveData.missions.filter(m=>m.progress>=m.target&&!m.claimed).length;
+
+  let body="";
+  if(activeTab==="home"){
+    body=`
+      <div class="home-grid">
+        <div class="hero-stage">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span class="pill-tag ${p.rarity==="legendary"?"legendary":""}">${RARITY_LABELS[p.rarity]} • Lv.${planeLevel(p.id)}</span>
+            <span class="pill-tag">${GALAXIES[galaxyIdx].name}</span>
+          </div>
+          <canvas id="heroPlaneCanvas" class="hero-canvas" width="420" height="220"></canvas>
+          <div class="hero-meta">
+            <div><b>${p.name}</b><br><small>${p.desc} • محرك: ${cos.name}</small></div>
+            <button class="btn primary" id="startBtn" style="min-width:170px">PLAY ▶</button>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="glass-card">
+            <h3><span>${saveData.avatar} ${saveData.playerName}</span><span>Lv.${lv}</span></h3>
+            <small style="color:var(--muted)">الخبرة XP: ${saveData.xp} • الأفضل: ${fmt(saveData.best)}</small>
+            <div class="xp-bar"><i style="width:${clamp(xpInto/xpNeed*100,4,100)}%"></i></div>
+          </div>
+          <div class="glass-card">
+            <h3><span>المكافأة اليومية</span><span>${canDaily?"متاحة":"مستلمة"}</span></h3>
+            <small style="color:var(--muted)">سلسلة الدخول: ${saveData.streak||0} أيام • +200 عملة و+5 بلورات</small>
+            <div class="actions" style="margin-top:8px"><button class="btn gold" id="dailyBtn" style="width:100%" ${canDaily?"":"disabled"}>${canDaily?"استلام المكافأة اليومية":"تم الاستلام اليوم"}</button></div>
+          </div>
+          <div class="glass-card">
+            <h3><span>المهمات النشطة</span><span>${claimableMissions?claimableMissions+" جاهزة":"متابعة"}</span></h3>
+            ${saveData.missions.slice(0,2).map(m=>`<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>${m.title}</span><span>${m.progress}/${m.target}</span></div><div class="m-prog"><i style="width:${clamp(m.progress/m.target*100,0,100)}%"></i></div></div>`).join("")}
+          </div>
+        </div>
+      </div>
+      <div class="banner-strip">
+        <span>✨ حدث المجرات: ضاعف نقاطك في طور الزعماء وافتح الطائرات الأسطورية.</span>
+        <button class="mini-btn gold" id="goModesBtn">اختيار النمط</button>
+      </div>
+    `;
+  }else if(activeTab==="modes"){
+    body=`<div class="mode-grid">${MODES.map(m=>`
+      <button class="mode-card ${mode===m.id?"active":""}" data-mode="${m.id}">
+        <b>${m.name}</b><small>${m.desc}</small>
+        <div class="mode-badges"><span class="pill-tag">${m.diff}</span><span class="pill-tag legendary">${m.reward}</span></div>
+      </button>`).join("")}</div>
+      <div class="actions"><button class="btn primary" id="startBtn">انطلاق في ${MODES.find(x=>x.id===mode).name}</button></div>`;
+  }else if(activeTab==="hangar"){
+    const cmp=getPlaneById(saveData.comparePlane||"viper");
+    body=`
+      <div class="cards">${PLANES.map(pl=>{
+        const owned=saveData.unlockedPlanes.includes(pl.id);
+        const sel=saveData.selectedPlane===pl.id;
+        const lv=planeLevel(pl.id);
+        const upCost=Math.round((pl.price||200)*0.45*lv);
+        return `<div class="card ${sel?"selected":""} ${owned?"":"locked"}">
+          <span class="rarity r-${pl.rarity}">${RARITY_LABELS[pl.rarity]}</span>
+          <canvas data-plane-preview="${pl.id}" width="110" height="78"></canvas>
+          <b>${pl.name}</b><small>${pl.desc} • Lv.${lv}</small>
+          <div class="stat-bars">
+            <div class="stat-row"><span>هجوم</span><i style="--v:${clamp(pl.damage*24,15,100)}%"></i></div>
+            <div class="stat-row"><span>سرعة</span><i style="--v:${clamp(pl.speed/4.8,15,100)}%"></i></div>
+            <div class="stat-row"><span>درع</span><i style="--v:${clamp(pl.hp*10,15,100)}%"></i></div>
+          </div>
+          <div class="mini-actions">
+            ${owned
+              ?`<button class="mini-btn ${sel?"ok":""}" data-eq-plane="${pl.id}">${sel?"مفعّلة":"اختيار"}</button><button class="mini-btn gold" data-up-plane="${pl.id}">تطوير ${upCost}</button>`
+              :`<button class="mini-btn gold" data-buy-plane="${pl.id}">فتح ${pl.price}</button>`}
+            <button class="mini-btn" data-cmp-plane="${pl.id}">مقارنة</button>
+          </div>
+        </div>`;
+      }).join("")}</div>
+      <div class="glass-card" style="margin-top:12px">
+        <h3>تخصيص المحرك والمؤثرات</h3>
+        <div class="cards">${COSMETICS.map(c=>{
+          const owned=saveData.unlockedCosmetics.includes(c.id);
+          const sel=saveData.selectedCosmetic===c.id;
+          return `<div class="card ${sel?"selected":""}">
+            <div style="width:26px;height:26px;border-radius:50%;background:${c.color};margin:0 auto 6px;box-shadow:0 0 14px ${c.color}"></div>
+            <b>${c.name}</b>
+            <div class="mini-actions">${owned
+              ?`<button class="mini-btn ${sel?"ok":""}" data-eq-cos="${c.id}">${sel?"مفعّل":"تطبيق"}</button>`
+              :`<button class="mini-btn ${c.gemPrice?"gem":"gold"}" data-buy-cos="${c.id}">${c.gemPrice?c.gemPrice+" 💎":c.price+" 🪙"}</button>`}</div>
+          </div>`;
+        }).join("")}</div>
+      </div>
+      <div class="compare-box">
+        <div><small style="color:var(--muted)">المختارة</small><br><b>${p.name}</b><br><small>هجوم ${p.damage} • سرعة ${p.speed} • درع ${p.hp}</small></div>
+        <div><small style="color:var(--muted)">مقارنة مع</small><br><b>${cmp.name}</b><br><small>هجوم ${cmp.damage} • سرعة ${cmp.speed} • درع ${cmp.hp}</small></div>
+      </div>
+    `;
+  }else if(activeTab==="shop"){
+    const cats=[["all","الكل"],["planes","الطائرات"],["weapons","الأسلحة"],["crates","الصناديق"],["deals","العروض"]];
+    body=`
+      <div class="nav-tabs" style="margin-top:0">${cats.map(([k,l])=>`<button class="tab-btn ${shopCat===k?"active":""}" data-shopcat="${k}">${l}</button>`).join("")}</div>
+      ${(shopCat==="all"||shopCat==="deals"||shopCat==="crates")?`<div class="glass-card" style="margin-bottom:10px">
+        <h3>عروض وصناديق اليوم</h3>
+        <div class="actions" style="margin-top:0">
+          <button class="btn gold" id="crateBtn">صندوق مفاجآت (250 🪙)</button>
+          <button class="btn" id="gemCrateBtn" style="border-color:rgba(168,107,255,.7)">صندوق أسطوري (15 💎)</button>
+          <button class="btn" id="exchangeBtn">تحويل 300 🪙 إلى 10 💎</button>
+        </div>
+      </div>`:""}
+      ${(shopCat==="all"||shopCat==="planes")?`<div class="cards" style="margin-bottom:10px">${PLANES.filter(pl=>pl.price>0).map(pl=>{
+        const owned=saveData.unlockedPlanes.includes(pl.id);
+        return `<div class="card ${owned?"selected":""}"><span class="rarity r-${pl.rarity}">${RARITY_LABELS[pl.rarity]}</span><b>${pl.name}</b><small>${pl.desc}</small><div class="mini-actions">${owned?`<span class="pill-tag">مملوكة</span>`:`<button class="mini-btn gold" data-buy-plane="${pl.id}">شراء ${pl.price} 🪙</button>`}</div></div>`;
+      }).join("")}</div>`:""}
+      ${(shopCat==="all"||shopCat==="weapons")?`<div class="list-box">${WEAPONS.map(w=>{
+        const owned=saveData.unlockedWeapons.includes(w.id);
+        const sel=saveData.selectedWeapon===w.id;
+        const lv=weaponLevel(w.id);
+        const upCost=Math.round((w.price||220)*0.5*lv);
+        return `<div class="row-item">
+          <div><b>${w.name} <span style="color:${w.color}">(Lv.${lv})</span></b><small>${w.desc}</small></div>
+          <div class="mini-actions">${owned
+            ?`<button class="mini-btn ${sel?"ok":""}" data-eq-wpn="${w.id}">${sel?"مفعّل":"تجهيز"}</button><button class="mini-btn gold" data-up-wpn="${w.id}">ترقية ${upCost} 🪙</button>`
+            :`<button class="mini-btn gold" data-buy-wpn="${w.id}">شراء ${w.price} 🪙</button>`}</div>
+        </div>`;
+      }).join("")}</div>`:""}
+    `;
+  }else if(activeTab==="galaxy"){
+    body=`<div class="galaxy-map">${GALAXIES.map((g,i)=>{
+      const unlocked=i<=saveData.unlockedGalaxies;
+      const active=galaxyIdx===i;
+      return `<div class="node ${unlocked?"unlocked":"locked"} ${active?"active":""}">
+        <div class="planet-dot" style="background:${g.planet};color:${g.planet}"></div>
+        <b>${g.name}</b>
+        <small style="display:block;color:var(--muted);margin-top:3px">المجرة ${i+1}/6 • صعوبة: ${g.diff}</small>
+        <small style="display:block;color:var(--gold);margin-top:2px">الزعيم: ${BOSSES[Math.min(i,BOSSES.length-1)].name.split("•")[0]}</small>
+        <small style="display:block;color:var(--cyan);margin-top:2px">المكافأة: ${g.reward}</small>
+        <div class="mini-actions" style="justify-content:flex-start">${unlocked
+          ?`<button class="mini-btn ${active?"ok":"gold"}" data-gal="${i}">${active?"المجرة الحالية":"اختيار المجرة"}</button>`
+          :`<span class="pill-tag">🔒 تُفتح بالتقدم</span>`}</div>
+      </div>`;
+    }).join("")}</div>`;
+  }else if(activeTab==="missions"){
+    const stats={totalKills:saveData.totalKills,bossKills:saveData.bossKills,totalCoins:saveData.totalCoins,planesCount:saveData.unlockedPlanes.length};
+    const kindName={daily:"يومية",weekly:"أسبوعية",story:"قصة",special:"خاصة"};
+    body=`
+      <div class="list-box">
+        ${saveData.missions.map(m=>`<div class="row-item">
+          <div><b><span class="pill-tag">${kindName[m.kind]||"مهمة"}</span> ${m.title}</b><small>مكافأة: ${m.reward} 🪙</small><div class="m-prog"><i style="width:${clamp(m.progress/m.target*100,0,100)}%"></i></div></div>
+          <button class="mini-btn ${m.claimed?"ok":"gold"}" data-claim-m="${m.id}" ${m.progress>=m.target&&!m.claimed?"":"disabled"}>${m.claimed?"مستلم":"استلام"}</button>
+        </div>`).join("")}
+        ${ACHIEVEMENTS.map(a=>{
+          const cur=stats[a.stat]||0;const done=saveData.claimedAch.includes(a.id);
+          return `<div class="row-item"><div><b>🏆 ${a.title}</b><small>${a.desc} (${cur}/${a.target}) • ${a.reward} 🪙</small></div><button class="mini-btn ${done?"ok":"gold"}" data-claim-a="${a.id}" ${cur>=a.target&&!done?"":"disabled"}>${done?"مفتوح":"استلام"}</button></div>`;
+        }).join("")}
+      </div>
+    `;
+  }else if(activeTab==="profile"){
+    const title=saveData.bossKills>=5?"أسطورة المجرة":saveData.totalKills>=80?"قائد السرب":"طيار مبتدئ";
+    const items=[["المعارك",saveData.battles],["الانتصارات",saveData.wins],["الخسائر",saveData.losses],["الأعداء",saveData.totalKills],["الزعماء",saveData.bossKills],["أفضل نتيجة",saveData.best]];
+    body=`<div class="glass-card"><h3><span>${saveData.avatar} ${saveData.playerName}</span><span>${title}</span></h3>
+      <div class="info-grid">${items.map(([l,v])=>`<div class="info"><strong>${v||0}</strong><small>${l}</small></div>`).join("")}</div></div>
+      <div class="settings" style="margin-top:8px">
+      <label class="setting"><span>اسم الطيار</span><input type="text" data-set="playerName" maxlength="20" value="${saveData.playerName}"></label>
+      <div class="setting"><span>الرمز</span><div class="toggle-row">${["🚀","🦅","🐉","👾","⭐"].map(a=>`<button class="seg-btn ${saveData.avatar===a?"active":""}" data-av="${a}">${a}</button>`).join("")}</div></div></div>`;
+  }else{
+    const sel=(k,l,o)=>`<label class="setting"><span>${l}</span><select data-set="${k}">${o.map(([v,t])=>`<option value="${v}" ${String(saveData[k])===String(v)?"selected":""}>${t}</option>`).join("")}</select></label>`;
+    const rng=(k,l,min,max)=>`<label class="setting"><span>${l}</span><input type="range" data-set="${k}" min="${min}" max="${max}" step="0.1" value="${saveData[k]}"></label>`;
+    const yn=[[true,"مفعّل"],[false,"متوقف"]];
+    body=`<div class="settings">${sel("difficulty","الصعوبة",[["easy","سهل"],["normal","عادي"],["hard","صعب"]])}
+      ${sel("controlMode","التحكم",[["joystick","عصا"],["dpad","أزرار"]])}${rng("sensitivity","حساسية الحركة",0.6,1.6)}
+      ${sel("graphics","الرسوم",[["low","منخفضة"],["medium","متوسطة"],["high","عالية"]])}${sel("hudSize","حجم الواجهة",[["compact","صغير"],["normal","عادي"],["large","كبير"]])}
+      ${sel("sound","الصوت",yn)}${rng("musicVol","الموسيقى",0,1)}${rng("sfxVol","المؤثرات",0,1)}${sel("haptics","الاهتزاز",yn)}
+      <button class="btn danger" id="resetBtn">إعادة ضبط التقدم</button></div>`;
+  }
+  show(currencyHeader()+navBar()+body);
+}
+
+function pay(cost,cur="coins"){
+  if(saveData[cur]<cost){toast("الرصيد لا يكفي");return false}
+  saveData[cur]-=cost;return true;
+}
+function crate(gem){
+  if(!pay(gem?15:250,gem?"gems":"coins"))return;
+  const c=Math.round((gem?350:80)+Math.random()*(gem?700:250)),g=gem?3:Math.random()<.3?5:0;
+  addCoins(c);saveData.gems+=g;toast(`حصلت على ${c} 🪙${g?" و"+g+" 💎":""}`);
+}
+function bindMenuEvents(){
+  panel.onclick=e=>{
+    const b=e.target.closest("button");if(!b||b.disabled)return;
+    const d=b.dataset,s=saveData;
+    if(d.tab)activeTab=d.tab;
+    else if(d.mode)mode=d.mode;
+    else if(d.shopcat)shopCat=d.shopcat;
+    else if(d.av)s.avatar=d.av;
+    else if(d.gal)galaxyIdx=+d.gal;
+    else if(d.eqPlane)s.selectedPlane=d.eqPlane;
+    else if(d.cmpPlane)s.comparePlane=d.cmpPlane;
+    else if(d.eqCos)s.selectedCosmetic=d.eqCos;
+    else if(d.eqWpn)s.selectedWeapon=d.eqWpn;
+    else if(d.buyPlane){const p=getPlaneById(d.buyPlane);if(pay(p.price)){s.unlockedPlanes.push(p.id);s.selectedPlane=p.id}}
+    else if(d.buyWpn){const w=getWeaponById(d.buyWpn);if(pay(w.price)){s.unlockedWeapons.push(w.id);s.selectedWeapon=w.id}}
+    else if(d.buyCos){const c=getCosmeticById(d.buyCos);if(pay(c.gemPrice||c.price,c.gemPrice?"gems":"coins")){s.unlockedCosmetics.push(c.id);s.selectedCosmetic=c.id}}
+    else if(d.upPlane){const id=d.upPlane,l=planeLevel(id);if(pay(Math.round((getPlaneById(id).price||200)*.45*l)))s.planeLevels[id]=l+1}
+    else if(d.upWpn){const id=d.upWpn,l=weaponLevel(id);if(pay(Math.round((getWeaponById(id).price||220)*.5*l)))s.weaponLevels[id]=l+1}
+    else if(d.claimM){const m=s.missions.find(x=>x.id===d.claimM);if(m&&!m.claimed&&m.progress>=m.target){m.claimed=true;addCoins(m.reward)}}
+    else if(d.claimA){const a=ACHIEVEMENTS.find(x=>x.id===d.claimA);if(a&&!s.claimedAch.includes(a.id)){s.claimedAch.push(a.id);addCoins(a.reward)}}
+    else if(b.id==="startBtn")return startGame();
+    else if(b.id==="goModesBtn")activeTab="modes";
+    else if(b.id==="dailyBtn"){const day=Math.floor(Date.now()/864e5);if(s.lastDaily<day){s.streak=s.lastDaily===day-1?s.streak+1:1;s.lastDaily=day;addCoins(200);s.gems+=5}}
+    else if(b.id==="crateBtn")crate(false);
+    else if(b.id==="gemCrateBtn")crate(true);
+    else if(b.id==="exchangeBtn"){if(pay(300))s.gems+=10}
+    else if(b.id==="resetBtn"){$("#confirmModal").hidden=false;return}
+    else return;
+    persist();beep(620,.05);renderMenu();
+  };
+  panel.onchange=e=>{
+    const k=e.target.dataset.set;if(!k)return;
+    let v=e.target.value;
+    if(v==="true"||v==="false")v=v==="true";else if(e.target.type==="range")v=+v;
+    saveData[k]=v;persist();applyVisualSettings();renderMenu();
+  };
+}
+
+/* Gameplay */
+let foeClock=0,bossWait=false;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const diffMul=()=>({easy:.75,normal:1,hard:1.35}[saveData.difficulty]||1)*(mode==="challenge"?1.35:1);
+
+function startGame(){
+  const p=getPlaneById(saveData.selectedPlane);
+  state="playing";stage=1;score=runCoins=runGems=runKills=runBossKills=kills=combo=0;bossIdx=mode==="story"?galaxyIdx%BOSSES.length:0;
+  maxLives=lives=p.hp+Math.floor((planeLevel(p.id)-1)/2);ammo=3;
+  shots=[];foes=[];enemyShots=[];particles=[];drops=[];boss=null;
+  spawn=1;fire=dash=dashCooldown=0;invuln=1.5;bossWait=false;
+  player={x:W/2,y:H-190};
+  resetInputs();initSpace();hide();$("#pauseBtn").hidden=false;$("#bossbar").classList.remove("show");
+  saveData.battles++;saveData.runs++;persist();hud();
+  if(mode==="boss_rush")spawnBoss();else cinema(GALAXIES[galaxyIdx].name,"المرحلة 1");
+}
+function spawnBoss(){
+  const b=BOSSES[bossIdx%BOSSES.length],hp=b.hp*diffMul()*(1+Math.floor(bossIdx/BOSSES.length)*.6);
+  boss={x:W/2,y:-90,hp,max:hp,r:58,c:b.color,pattern:b.pattern,cd:2,t:0};
+  $("#bossLabel").textContent=b.name;$("#bossbar").classList.add("show");
+  cinema("تحذير: اقتراب زعيم",b.name);vibrate(120);
+}
+function burst(x,y,color,n){
+  if(saveData.graphics==="low")n/=2;
+  for(let i=0;i<n;i++){const a=rnd(0,7),v=rnd(40,230);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.25,.7),c:color})}
+}
+function shoot(){
+  const p=getPlaneById(saveData.selectedPlane),id=saveData.selectedWeapon,w=getWeaponById(id);
+  const dmg=p.damage*(1+(weaponLevel(id)-1)*.2+(planeLevel(p.id)-1)*.1);
+  const add=(dx,vx,o={})=>shots.push(Object.assign({x:player.x+dx,y:player.y-28,vx,vy:-720,dmg,r:4,c:w.color,type:id,hit:new Set()},o));
+  let rate=p.rate;
+  if(id==="twin"){add(-9,0);add(9,0)}
+  else if(id==="triple"){add(0,0);add(-6,-160);add(6,160)}
+  else if(id==="laser"){add(0,0,{vy:-1200,dmg:dmg*1.7,pierce:true});rate*=1.3}
+  else if(id==="plasma"){add(0,0,{vy:-480,dmg:dmg*3,r:11,splash:80});rate*=2.3}
+  else if(id==="missile"){add(-16,-90,{vy:-380,dmg:dmg*1.5,homing:true});add(16,90,{vy:-380,dmg:dmg*1.5,homing:true});rate*=2}
+  else{add(0,0,{dmg:dmg*1.3,chain:true});rate*=1.4}
+  fire=rate;beep(id==="plasma"?180:760,.04,.012,"square");
+}
+function hurt(){
+  if(invuln>0||dash>0||state!=="playing")return;
+  lives--;invuln=1.3;shake=10;combo=0;triggerFx("#dmgFx");vibrate(80);beep(110,.2,.05);
+  if(lives<=0){burst(player.x,player.y,"#ffd470",50);finish(false)}
+}
+function damageFoe(f,d){
+  if(f.hp<=0)return;
+  f.hp-=d;f.flash=.08;
+  if(f.hp>0)return;
+  if(f===boss){
+    runBossKills++;saveData.bossKills++;trackMission("m_boss",1);trackMission("c_boss",1);
+    score+=1500;runCoins+=150;runGems+=mode==="boss_rush"?5:2;burst(f.x,f.y,f.c,90);shake=18;
+    boss=null;$("#bossbar").classList.remove("show");enemyShots=[];bossIdx++;
+    if(mode==="story"){bossWait=.9}
+    else if(mode==="boss_rush"){if(bossIdx>=BOSSES.length)finish(true);else{stage++;lives=Math.min(maxLives,lives+2);spawnBoss()}}
+    else{stage++;kills=0}
+    return;
+  }
+  combo++;comboTimer=2;kills++;runKills++;saveData.totalKills++;trackMission("m_kills",1);trackMission("w_kills",1);
+  score+=f.points*Math.min(5,1+Math.floor(combo/10));runCoins+=mode==="endless"?4:2;
+  burst(f.x,f.y,f.c,16);beep(220,.07,.025);
+  if(Math.random()<.14)drops.push({x:f.x,y:f.y,type:["coin","coin","heart","bomb"][Math.floor(Math.random()*4)]});
+}
+function useBomb(){
+  if(state!=="playing"||ammo<=0)return;
+  ammo--;enemyShots=[];triggerFx("#upgFx");shake=14;vibrate(100);beep(80,.5,.07);
+  foes.forEach(f=>damageFoe(f,30));if(boss)damageFoe(boss,boss.max*.12);
+}
+function useDash(){if(state==="playing"&&dashCooldown<=0){dash=.22;dashCooldown=3;beep(900,.1)}}
+function cycleWeapon(){
+  if(state!=="playing")return;
+  const u=saveData.unlockedWeapons;saveData.selectedWeapon=u[(u.indexOf(saveData.selectedWeapon)+1)%u.length];
+  toast(getWeaponById(saveData.selectedWeapon).name);persist();
+}
+
+function finish(win){
+  if(state!=="playing")return;
+  state="over";bossWait=false;resetInputs();$("#pauseBtn").hidden=true;$("#bossbar").classList.remove("show");
+  let coins=runCoins,gems=runGems;
+  if(win){
+    saveData.wins++;
+    if(mode==="story"){
+      const r=[[120,0],[180,0],[260,0],[350,10],[480,15],[700,30]][galaxyIdx];coins+=r[0];gems+=r[1];
+      if(galaxyIdx>=saveData.unlockedGalaxies&&galaxyIdx<GALAXIES.length-1){saveData.unlockedGalaxies=galaxyIdx+1;trackMission("s_gal",1)}
+    }
+  }else saveData.losses++;
+  addCoins(coins);saveData.gems+=gems;saveData.xp+=Math.round(score/20)+runBossKills*40;
+  saveData.best=Math.max(saveData.best,score);persist();
+  show(`<div style="text-align:center"><h2>${win?"🏆 انتصار":"💥 سقطت الطائرة"}</h2>
+    <div class="info-grid">${[["النقاط",score],["الأعداء",runKills],["الزعماء",runBossKills],["العملات",coins],["البلورات",gems]].map(([l,v])=>`<div class="info"><strong>${v}</strong><small>${l}</small></div>`).join("")}</div>
+    <div class="actions"><button class="btn primary" id="startBtn">العب مجدداً</button><button class="btn" data-tab="home">الرئيسية</button></div></div>`);
+}
+function pauseGame(){
+  if(state!=="playing")return;
+  state="paused";resetInputs();
+  show(`<div style="text-align:center"><h2>متوقفة مؤقتاً</h2><div class="actions"><button class="btn primary" id="resumeBtn">متابعة</button><button class="btn danger" id="quitBtn">إنهاء الجولة</button></div></div>`);
+  $("#resumeBtn").onclick=e=>{e.stopPropagation();state="playing";hide()};
+  $("#quitBtn").onclick=e=>{e.stopPropagation();state="playing";finish(false)};
+}
+
+function update(dt){
+  const p=getPlaneById(saveData.selectedPlane),m=diffMul();
+  updateInputVector();
+  if(bossWait&&(bossWait-=dt)<=0)return finish(true);
+  const sp=p.speed*(saveData.sensitivity||1)*(dash>0?3:1);
+  player.x=clamp(player.x+input.dx*sp*dt,28,W-28);player.y=clamp(player.y+input.dy*sp*dt,110,H-65);
+  dash-=dt;dashCooldown-=dt;invuln-=dt;fire-=dt;comboTimer-=dt;if(comboTimer<=0)combo=0;
+  if((input.fire||keys.has(" "))&&fire<=0)shoot();
+  if(mode!=="boss_rush"&&!boss&&!bossWait){
+    if(kills>=12+stage*4){
+      kills=0;
+      if((mode==="story"&&stage>=3)||(mode!=="story"&&stage%5===0))spawnBoss();
+      else{stage++;cinema("المرحلة "+stage,"السرب أقوى الآن")}
+    }
+    spawn-=dt;
+    if(spawn<=0&&!boss){
+      spawn=Math.max(.3,1.15-stage*.07)/m;
+      const k=Math.floor(Math.random()*Math.min(4,1+stage+(mode==="challenge"?2:0)));
+      const [hp,r,v,points]=[[2,18,95,100],[4,21,80,160],[11,29,48,320],[3,17,150,200]][k];
+      foes.push({k,x:rnd(35,W-35),y:-35,r,v:v*(.9+m*.15),hp:hp*(1+galaxyIdx*.2+stage*.08),points,cd:rnd(1,2.5),t:rnd(0,6),c:[GALAXIES[galaxyIdx].enemyTint,"#ffb347","#b58cff","#ff4d5e"][k],flash:0});
+    }
+  }
+  const aim=(o,speed,off=0)=>{const a=Math.atan2(player.y-o.y,player.x-o.x)+off;enemyShots.push({x:o.x,y:o.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,c:o.c})};
+  for(const f of foes){
+    f.t+=dt;f.cd-=dt;f.flash-=dt;f.y+=f.v*dt;
+    if(f.k===0)f.x+=Math.sin(f.t*3)*50*dt;
+    if(f.k===3)f.x+=clamp(player.x-f.x,-110,110)*dt;
+    if((f.k===1||f.k===2)&&f.cd<=0&&f.y<H*.6){f.cd=2.4/m;aim(f,200*m);if(f.k===2){aim(f,200*m,.25);aim(f,200*m,-.25)}}
+    if(Math.hypot(f.x-player.x,f.y-player.y)<f.r+16){if(invuln<=0&&dash<=0){hurt();damageFoe(f,f.hp)}}
+  }
+  if(boss){
+    const b=boss;b.t+=dt;b.cd-=dt;b.flash-=dt;
+    b.y+=(160-b.y)*Math.min(1,dt*1.5);b.x=W/2+Math.sin(b.t*(.6+b.pattern*.12))*(W/2-70);
+    if(b.cd<=0&&b.y>100){
+      b.cd=Math.max(.55,1.6-b.pattern*.18)/m;
+      if(b.pattern===0)for(let i=-2;i<=2;i++)aim(b,210,i*.2);
+      else for(let i=0,n=8+b.pattern*3;i<n;i++){const a=i/n*Math.PI*2+b.t;enemyShots.push({x:b.x,y:b.y,vx:Math.cos(a)*160,vy:Math.sin(a)*160,c:b.c})}
+      if(b.pattern>=2)aim(b,290);
+    }
+    if(Math.hypot(b.x-player.x,b.y-player.y)<b.r+14)hurt();
+  }
+  for(const s of shots){
+    const all=boss?foes.concat(boss):foes;
+    if(s.homing){
+      let t=null,best=1e9;for(const f of all){const d=Math.hypot(f.x-s.x,f.y-s.y);if(f.hp>0&&d<best){best=d;t=f}}
+      if(t){s.vx+=(t.x-s.x)/best*1500*dt;s.vy+=(t.y-s.y)/best*1500*dt;s.vx*=.96;s.vy*=.96}
+    }
+    s.x+=s.vx*dt;s.y+=s.vy*dt;
+    for(const f of all){
+      if(s.dead||f.hp<=0||s.hit.has(f)||Math.hypot(f.x-s.x,f.y-s.y)>f.r+s.r)continue;
+      s.hit.add(f);damageFoe(f,s.dmg);burst(s.x,s.y,s.c,4);
+      if(s.splash)all.forEach(o=>{if(o!==f&&Math.hypot(o.x-s.x,o.y-s.y)<s.splash+o.r)damageFoe(o,s.dmg*.5)});
+      if(s.chain)all.filter(o=>o!==f&&o.hp>0&&Math.hypot(o.x-f.x,o.y-f.y)<140).slice(0,2).forEach(o=>{damageFoe(o,s.dmg*.6);burst(o.x,o.y,s.c,8)});
+      if(!s.pierce)s.dead=true;
+    }
+  }
+  for(const s of enemyShots){s.x+=s.vx*dt;s.y+=s.vy*dt;if(Math.hypot(s.x-player.x,s.y-player.y)<14&&invuln<=0&&dash<=0){s.dead=true;hurt()}}
+  for(const d of drops){
+    d.y+=90*dt;
+    if(Math.hypot(d.x-player.x,d.y-player.y)<34){
+      d.dead=true;beep(880,.08);
+      if(d.type==="coin"){runCoins+=15;toast("+15 🪙")}
+      else if(d.type==="heart"){lives=Math.min(maxLives,lives+1);toast("إصلاح الدرع")}
+      else{ammo++;toast("+1 قنبلة")}
+    }
+  }
+  const on=o=>!o.dead&&o.y>-80&&o.y<H+60&&o.x>-60&&o.x<W+60;
+  shots=shots.filter(on);enemyShots=enemyShots.filter(on);drops=drops.filter(on);foes=foes.filter(f=>f.hp>0&&f.y<H+50);
+}
+
+/* Drawing */
+function shapePath(pts,fill,line){
+  ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=1.6;ctx.stroke();
+}
+function orb(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+const mirror=h=>h.concat(h.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
+function drawFoe(f){
+  ctx.save();ctx.translate(f.x,f.y);
+  const c=f.flash>0?"#fff":f.c,r=f.r,d="#1a1030";
+  if(f.k===0){ /* طبق مسيّر */
+    ctx.fillStyle=d;ctx.strokeStyle=c;ctx.beginPath();ctx.ellipse(0,0,r*1.3,r*.6,0,0,7);ctx.fill();ctx.stroke();
+    orb(0,-3,r*.45,c);for(let i=-1;i<=1;i++)orb(i*r*.75,4,2.5,Math.sin(f.t*8+i)>0?"#fff":c);
+  }else if(f.k===1){ /* مقاتلة */
+    shapePath(mirror([[0,r*1.2],[7,4],[r*1.3,-r*.8],[r*.8,-r],[6,-6],[0,-r*.6]]),d,c);
+    shapePath([[0,r],[5,-4],[-5,-4]],c,"#fff");orb(-7,-r*.7,3,"#ffd470");orb(7,-r*.7,3,"#ffd470");
+  }else if(f.k===2){ /* مدرعة */
+    shapePath(mirror([[0,r],[r*.6,r*.8],[r*1.15,0],[r*.8,-r*.8],[0,-r*.6]]),d,c);
+    for(const s of [-1,1]){ctx.fillStyle=c;ctx.fillRect(s*r*.75-4,0,8,r)}
+    orb(0,0,r*.34,c);orb(0,0,r*.15,"#fff");
+  }else{ /* انتحارية */
+    ctx.rotate(f.t*4);
+    shapePath(Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,q=i%2?r*.55:r*1.2;return[Math.cos(a)*q,Math.sin(a)*q]}),d,c);
+    orb(0,0,r*.3,c);
+  }
+  ctx.restore();
+}
+function drawBoss(b){
+  ctx.save();ctx.translate(b.x,b.y);
+  const c=b.flash>0?"#fff":b.c,k=b.pattern;
+  shapePath(mirror([[0,62],[16,28],[48+k*4,38],[74+k*5,-12],[44,-18],[30,-46-k*4],[14,-24],[0,-38]]),"#170d26",c);
+  for(const s of [-1,1]){
+    shapePath([[s*22,-6],[s*62,6],[s*44,24],[s*24,16]],"#33204f",c);
+    for(let i=0;i<=Math.floor(k/2);i++){ctx.fillStyle="#aab8d0";ctx.fillRect(s*(32+i*14)-3,18,6,22);orb(s*(32+i*14),41,3,c)}
+  }
+  ctx.rotate(b.t*(k+1)*.5);
+  ctx.strokeStyle=c;ctx.lineWidth=3;ctx.setLineDash([12,8]);ctx.beginPath();ctx.arc(0,0,26,0,7);ctx.stroke();ctx.setLineDash([]);
+  orb(0,0,15+Math.sin(b.t*5)*3,c);orb(0,0,6,"#fff");
+  ctx.restore();
+}
+function draw(dt){
+  const g=GALAXIES[galaxyIdx];
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,g.bg1);bg.addColorStop(1,g.bg2);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(const n of nebulas){
+    n.y+=n.v*dt;if(n.y-n.r>H)n.y=-n.r;
+    const q=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r);q.addColorStop(0,n.color);q.addColorStop(1,"transparent");
+    ctx.fillStyle=q;ctx.fillRect(n.x-n.r,n.y-n.r,n.r*2,n.r*2);
+  }
+  for(const s of stars){s.y+=s.z*34*dt;if(s.y>H)s.y=0;ctx.globalAlpha=.55+Math.sin(clock*2+s.tw)*.35;ctx.fillStyle=g.star;ctx.fillRect(s.x,s.y,s.size,s.size)}
+  ctx.globalAlpha=1;
+  for(const p of planets){
+    p.y+=p.v*dt;if(p.y-p.r>H)p.y=-p.r*2;
+    ctx.globalAlpha=.6;orb(p.x,p.y,p.r,p.c);
+    if(p.ring){ctx.strokeStyle=p.c;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*1.8,p.r*.45,-.3,0,7);ctx.stroke()}
+    ctx.globalAlpha=1;
+  }
+  if(state!=="playing"&&state!=="paused")return;
+  ctx.save();
+  if(shake>0&&state==="playing"){ctx.translate(rnd(-shake,shake)/2,rnd(-shake,shake)/2);shake=Math.max(0,shake-40*dt)}
+  for(const d of drops){orb(d.x,d.y,12,{coin:"#ffd470",heart:"#4effb5",bomb:"#ff8f5e"}[d.type]);ctx.fillStyle="#041020";ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillText({coin:"$",heart:"+",bomb:"B"}[d.type],d.x,d.y+5)}
+  for(const s of shots){ctx.fillStyle=s.c;if(s.r>8){orb(s.x,s.y,s.r,s.c);orb(s.x,s.y,4,"#fff")}else ctx.fillRect(s.x-2,s.y-9,s.type==="laser"?5:4,s.type==="laser"?30:16)}
+  for(const s of enemyShots){orb(s.x,s.y,6,s.c);orb(s.x,s.y,2.5,"#fff")}
+  foes.forEach(drawFoe);if(boss){drawBoss(boss);$("#bossFill").style.width=clamp(boss.hp/boss.max*100,0,100)+"%"}
+  for(const p of particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,3,3)}
+  ctx.globalAlpha=1;
+  if(invuln<=0||Math.floor(clock*12)%2){
+    const p=getPlaneById(saveData.selectedPlane);
+    drawPlaneOn(ctx,player.x,player.y,p.color,p.accent,p.shape,input.dx*.2,.9,getCosmeticById(saveData.selectedCosmetic).color);
+  }
+  ctx.restore();
+}
+function loop(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;
+  if(state!=="paused"){
+    clock+=dt;
+    for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+    particles=particles.filter(p=>p.life>0);
+    if(state==="playing"){update(dt);if(state==="playing")hud();musicTimer-=dt;if(musicTimer<=0){musicTimer=.5;playMusicTick()}}
+    if((toastTimer-=dt)<=0)$("#toast").classList.remove("show");
+    if((cinemaTimer-=dt)<=0)$("#cinemaBanner").classList.remove("show");
+  }
+  draw(state==="paused"?0:dt);
+  requestAnimationFrame(loop);
+}
+
+/* Controls */
+const joy=$("#joystickZone");
+function joyMove(e){
+  if(e.pointerId!==joyState.id)return;
+  const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/45,y=(e.clientY-r.top-r.height/2)/45;
+  const l=Math.max(1,Math.hypot(x,y));joyState.dx=x/l;joyState.dy=y/l;
+  $("#joystickKnob").style.transform=`translate(${joyState.dx*38}px,${joyState.dy*38}px)`;
+}
+joy.onpointerdown=e=>{joyState.active=true;joyState.id=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)};
+joy.onpointermove=joyMove;
+joy.onpointerup=joy.onpointercancel=e=>{if(e.pointerId!==joyState.id)return;joyState.active=false;joyState.id=null;joyState.dx=joyState.dy=0;$("#joystickKnob").style.transform="translate(0,0)"};
+function hold(el,set){
+  const off=()=>{set(false);el.classList.remove("pressed")};
+  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);set(true);el.classList.add("pressed")};
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=off;
+}
+document.querySelectorAll(".dpad-btn").forEach(b=>hold(b,v=>dpadState[b.dataset.dir]=v));
+hold($("#fireBtn"),v=>input.fire=v);
+hold($("#dashBtn"),v=>{if(v)useDash()});
+hold($("#bombBtn"),v=>{if(v)useBomb()});
+hold($("#wpnBtn"),v=>{if(v)cycleWeapon()});
+$("#pauseBtn").onclick=pauseGame;
+window.addEventListener("keydown",e=>{
+  if(e.target.matches("input,select"))return;
+  const k=e.key.toLowerCase();if(state==="playing"&&(k===" "||k.startsWith("arrow")))e.preventDefault();
+  keys.add(k);
+  if(k==="shift")useDash();if(k==="b")useBomb();if(k==="q")cycleWeapon();if(k==="escape"||k==="p")pauseGame();
+});
+window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});
+$("#confirmNo").onclick=()=>$("#confirmModal").hidden=true;
+$("#confirmYes").onclick=()=>{saveData=JSON.parse(JSON.stringify(DEFAULT_SAVE));try{["sw_pro_save","sw_best","sw_runs"].forEach(k=>localStorage.removeItem(k))}catch{}persist();galaxyIdx=0;$("#confirmModal").hidden=true;applyVisualSettings();renderMenu()};
+
+/* تصفير المهام اليومية والأسبوعية */
+function refreshMissions(){
+  const day=Math.floor(Date.now()/864e5),week=Math.floor((day+3)/7);
+  for(const [kind,stamp,key] of [["daily",day,"missionDay"],["weekly",week,"missionWeek"]]){
+    if(saveData[key]===stamp)continue;
+    saveData.missions.filter(m=>m.kind===kind).forEach(m=>{m.progress=0;m.claimed=false});saveData[key]=stamp;
+  }
+  persist();
+}
+/* SKY WINGS PRO - upgrade: ضعه بعد سكربت اللعبة مباشرة */
+(()=>{
+/* إصلاح: البيانات المحفوظة كانت تشترك بالمصفوفات مع DEFAULT_SAVE */
+saveData=JSON.parse(JSON.stringify(saveData));
+
+/* إصلاح: اسم اللاعب يدخل في HTML بدون تنظيف */
+const clean=()=>{saveData.playerName=String(saveData.playerName||"").replace(/[<>&"]/g,"").slice(0,20)||"قائد السماء"};
+const oldPersist=persist;
+persist=function(){clean();oldPersist()};
+clean();
+
+/* الواجهة */
+const css=document.createElement("style");
+css.textContent=`
+.panel{transform:none;animation:none;zoom:var(--ui-scale);width:min(980px,100%);max-height:calc(95dvh / var(--ui-scale));border-radius:18px;overscroll-behavior:contain}
+.overlay,.panel{touch-action:pan-y}
+.nav-tabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x pan-y;scrollbar-width:none;padding-bottom:4px}
+.tab-btn{flex:0 0 auto;min-height:40px}
+.mini-btn{min-height:34px;font-size:11px;padding:6px 11px}
+.btn{min-height:44px}
+.toast{white-space:normal;width:max-content;max-width:90vw;text-align:center}
+.bossbar{top:calc(env(safe-area-inset-top) + 104px)}
+.toast{top:calc(env(safe-area-inset-top) + 142px)}
+.card{clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.card.selected{background:linear-gradient(160deg,#17456c,#0a1a32)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-width:480px){.cards{grid-template-columns:repeat(2,1fr)}.panel{padding:11px}}
+`;
+document.head.appendChild(css);
+
+/* نصف شكل كل طائرة (الجهة اليمنى) ويُعكس تلقائياً */
+const HULLS=[
+ [[0,-36],[7,-10],[30,12],[28,19],[9,13],[7,22]],                 // الصقر
+ [[0,-40],[5,-12],[10,0],[34,20],[14,15],[5,22]],                 // الأفعى
+ [[0,-28],[13,-18],[14,-4],[36,0],[36,20],[16,16],[12,24]],       // المدرع
+ [[0,-30],[6,-14],[38,16],[24,14],[18,23],[10,13],[4,20]],        // الشبح
+ [[0,-36],[7,-8],[18,-10],[38,-22],[30,8],[36,22],[10,16],[7,23]],// فالكيري
+ [[0,-38],[8,-14],[12,-2],[28,-8],[24,10],[34,18],[9,18]],        // نوفا
+ [[0,-30],[16,-20],[30,-4],[34,16],[22,24],[14,14],[8,22]],       // إيجيس
+ [[0,-34],[8,-6],[26,-18],[40,4],[22,2],[28,22],[8,12],[4,22]],   // الكسوف
+ [[0,-40],[9,-16],[18,-22],[20,-2],[38,14],[16,16],[9,24]],       // هيليوس
+ [[0,-34],[12,-22],[16,-6],[32,-12],[40,20],[24,16],[20,26],[9,18]], // لوياثان
+ [[0,-42],[6,-16],[24,-26],[18,0],[42,18],[20,14],[14,26],[6,18]],// كرونوس
+ [[0,-44],[9,-20],[20,-28],[22,-6],[44,-10],[38,20],[22,14],[18,28],[7,20]] // أوميغا
+];
+drawPlaneOn=function(g,x,y,color,accent,shape,tilt,scale,flame){
+  const h=HULLS[shape%HULLS.length],t=performance.now()/1000;
+  const poly=(pts,fill,line)=>{g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fillStyle=fill;g.fill();if(line){g.strokeStyle=line;g.lineWidth=1.3;g.stroke()}};
+  g.save();g.translate(x,y);g.rotate(tilt);g.scale(scale,scale);g.lineJoin="round";
+  /* المحركات */
+  const engines=shape>=9?[-12,0,12]:shape%3===2?[-8,8]:[0];
+  for(const e of engines){
+    const len=13+Math.sin(t*28+e)*4;
+    poly([[e-5,17],[e,20+len],[e+5,17]],flame||accent);
+    poly([[e-2,18],[e,19+len*.55],[e+2,18]],"#fff");
+  }
+  /* الجسم */
+  const full=h.concat(h.slice(1).reverse().map(([a,b])=>[-a,b]));
+  const metal=g.createLinearGradient(-40,0,40,0);
+  metal.addColorStop(0,"#0c1c30");metal.addColorStop(.5,"#4a6a8c");metal.addColorStop(1,"#0c1c30");
+  poly(full,metal,accent);
+  /* دروع الأجنحة وخطوط التفاصيل */
+  const tip=h.reduce((m,p)=>p[0]>m[0]?p:m);
+  for(const s of [-1,1]){
+    poly([[s*7,-4],[s*tip[0]*.82,tip[1]*.8+2],[s*8,10]],color);
+    g.strokeStyle=accent;g.globalAlpha=.5;g.beginPath();g.moveTo(s*9,3);g.lineTo(s*tip[0]*.65,tip[1]*.7+4);g.stroke();g.globalAlpha=1;
+    /* مدافع */
+    if(shape>=2){g.fillStyle="#b9cbe0";g.fillRect(s*tip[0]*.6-1.5,tip[1]*.5-12,3,13)}
+    /* أضواء الأطراف */
+    g.fillStyle=Math.sin(t*6)>0?"#fff":color;g.beginPath();g.arc(s*tip[0]*.9,tip[1]*.9+1,2,0,7);g.fill();
+  }
+  /* البدن المركزي وقمرة القيادة */
+  poly([[0,h[0][1]+5],[8,-6],[7,17],[0,21],[-7,17],[-8,-6]],color,accent);
+  const glass=g.createLinearGradient(0,-20,0,-3);
+  glass.addColorStop(0,"#fff");glass.addColorStop(1,"#1677b8");
+  g.fillStyle=glass;g.beginPath();g.ellipse(0,-11,3.6,8,0,0,7);g.fill();
+  /* نواة طاقة للملحمي والأسطوري */
+  if(shape>=5){g.shadowColor=accent;g.shadowBlur=10;g.fillStyle=accent;g.beginPath();g.arc(0,8,2.5+Math.sin(t*5),0,7);g.fill()}
+  g.restore();
+};
+
+})();
+refreshMissions();applyVisualSettings();renderMenu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
